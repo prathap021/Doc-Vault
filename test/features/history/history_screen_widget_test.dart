@@ -26,6 +26,9 @@ Finder _inHistory(Finder inner) => find.descendant(
 void main() {
   group('HistoryScreen widget tests', () {
     testWidgets('shows empty history state when no documents were opened', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({
         DefaultViewerPromptNotifier.handledKey: true,
       });
@@ -47,11 +50,14 @@ void main() {
       container.read(appRouterProvider).go(AppRoutes.historyPath);
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.historyTitle), findsOneWidget);
+      expect(_inHistory(find.text(AppStrings.historyTitle)), findsWidgets);
       expect(find.text(AppStrings.historyEmptyTitle), findsOneWidget);
     });
 
     testWidgets('searches history, filters offline/category, opens offline copy, and clears history', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       final sourceDir = Directory.systemTemp.createTempSync('hist_src_');
       final cacheBaseDir = Directory.systemTemp.createTempSync('hist_cache_');
       addTearDown(() {
@@ -118,14 +124,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(_inHistory(find.text(AppStrings.historySummary(2, 1))), findsOneWidget);
-      expect(_inHistory(find.text('offline_guide.txt')), findsOneWidget);
-      expect(_inHistory(find.text('online_sheet.csv')), findsOneWidget);
+      expect(_inHistory(find.text('offline_guide')), findsOneWidget);
+      expect(_inHistory(find.text('online_sheet')), findsOneWidget);
 
       // Filter by Offline chip
       await tester.tap(_inHistory(find.widgetWithText(FilterChip, AppStrings.filterOffline)));
       await tester.pump();
-      expect(_inHistory(find.text('offline_guide.txt')), findsOneWidget);
-      expect(_inHistory(find.text('online_sheet.csv')), findsNothing);
+      expect(_inHistory(find.text('offline_guide')), findsOneWidget);
+      expect(_inHistory(find.text('online_sheet')), findsNothing);
 
       // Reset Offline chip and search by query
       await tester.tap(_inHistory(find.widgetWithText(FilterChip, AppStrings.filterOffline)));
@@ -133,8 +139,8 @@ void main() {
 
       await tester.enterText(_inHistory(find.byType(SearchBar)), 'online');
       await tester.pump();
-      expect(_inHistory(find.text('online_sheet.csv')), findsOneWidget);
-      expect(_inHistory(find.text('offline_guide.txt')), findsNothing);
+      expect(_inHistory(find.text('online_sheet')), findsOneWidget);
+      expect(_inHistory(find.text('offline_guide')), findsNothing);
 
       // No matches empty state
       await tester.enterText(_inHistory(find.byType(SearchBar)), 'does-not-exist');
@@ -144,11 +150,11 @@ void main() {
       // Clear search query
       await tester.tap(_inHistory(find.byTooltip(AppStrings.clearSearchTooltip)));
       await tester.pump();
-      expect(_inHistory(find.text('offline_guide.txt')), findsOneWidget);
+      expect(_inHistory(find.text('offline_guide')), findsOneWidget);
 
       // Delete original txtFile and tap offline_guide.txt -> opens offline copy!
       txtFile.deleteSync();
-      await tester.tap(_inHistory(find.text('offline_guide.txt')));
+      await tester.tap(_inHistory(find.text('offline_guide')));
       for (var i = 0; i < 60 && find.text('Offline content line').evaluate().isEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -168,6 +174,8 @@ void main() {
 
       // Clear history deletes cached copy and shows empty state
       await tester.tap(_inHistory(find.byTooltip(AppStrings.clearHistoryTooltip)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.clearAction));
       await tester.pumpAndSettle();
       for (var i = 0; i < 40 && cachedTxt.existsSync(); i++) {
         await tester.runAsync(

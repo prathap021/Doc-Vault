@@ -177,18 +177,58 @@ final recentFilesProvider =
   RecentFilesNotifier.new,
 );
 
+/// Recent files that are documents. Images opened by older versions stay in
+/// storage (so their offline copies are managed) but are not shown.
+final documentFilesProvider = Provider<List<DocumentItem>>((ref) {
+  return ref
+      .watch(recentFilesProvider)
+      .where((file) => file.format.isDocument)
+      .toList();
+});
+
+/// Number of recent documents per dashboard document type.
+final documentCountsProvider = Provider<Map<DocumentCategory, int>>((ref) {
+  final counts = {
+    for (final category in DocumentCategory.documentTypes) category: 0,
+  };
+  for (final file in ref.watch(documentFilesProvider)) {
+    counts.update(file.format.category, (v) => v + 1, ifAbsent: () => 1);
+  }
+  return counts;
+});
+
+bool matchesDocumentQuery(DocumentItem file, String normalizedQuery) {
+  if (normalizedQuery.isEmpty) return true;
+  return file.name.toLowerCase().contains(normalizedQuery) ||
+      file.format.label.toLowerCase().contains(normalizedQuery) ||
+      file.format.category.label.toLowerCase().contains(normalizedQuery);
+}
+
 final filteredRecentFilesProvider = Provider<List<DocumentItem>>((ref) {
-  final files = ref.watch(recentFilesProvider);
+  final files = ref.watch(documentFilesProvider);
   final category = ref.watch(selectedCategoryFilterProvider);
   final query = ref.watch(homeSearchQueryProvider).trim().toLowerCase();
 
   return files.where((file) {
     final matchesCategory =
         category == null || file.format.category == category;
-    final matchesQuery = query.isEmpty ||
-        file.name.toLowerCase().contains(query) ||
-        file.format.extension.toLowerCase().contains(query) ||
-        file.format.label.toLowerCase().contains(query);
-    return matchesCategory && matchesQuery;
+    return matchesCategory && matchesDocumentQuery(file, query);
   }).toList();
 });
+
+/// Guards one-time launch work (incoming document, first-run prompt) so it
+/// does not repeat when the navigation shell is rebuilt.
+class AppStartupNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Returns true only for the first caller.
+  bool claim() {
+    if (state) return false;
+    state = true;
+    return true;
+  }
+}
+
+final appStartupHandledProvider =
+    NotifierProvider<AppStartupNotifier, bool>(AppStartupNotifier.new);

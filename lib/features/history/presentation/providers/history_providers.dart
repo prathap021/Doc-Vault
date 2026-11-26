@@ -56,7 +56,7 @@ final historyOfflineOnlyProvider =
 );
 
 final historyItemsProvider = Provider.autoDispose<List<DocumentItem>>((ref) {
-  final files = List<DocumentItem>.of(ref.watch(recentFilesProvider));
+  final files = List<DocumentItem>.of(ref.watch(documentFilesProvider));
   files.sort((a, b) => b.lastOpened.compareTo(a.lastOpened));
   return files;
 });
@@ -79,10 +79,8 @@ final filteredHistoryFilesProvider =
     final matchesOffline = !offlineOnly || file.hasOfflineCopy;
     final matchesCategory =
         category == null || file.format.category == category;
-    final matchesQuery = query.isEmpty ||
-        file.name.toLowerCase().contains(query) ||
-        file.format.extension.toLowerCase().contains(query) ||
-        file.format.label.toLowerCase().contains(query);
-    return matchesOffline && matchesCategory && matchesQuery;
+    return matchesOffline &&
+        matchesCategory &&
+        matchesDocumentQuery(file, query);
   }).toList();
 });

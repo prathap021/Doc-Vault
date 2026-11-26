@@ -6,6 +6,7 @@ class AppDelegate: FlutterAppDelegate {
   private let channelName = "com.docvault/default_handler"
   private var methodChannel: FlutterMethodChannel?
   private var pendingDocumentPath: String?
+  private var dartReady = false
 
   func configureDefaultHandlerChannel(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
@@ -17,6 +18,7 @@ class AppDelegate: FlutterAppDelegate {
       }
       switch call.method {
       case "getInitialDocumentPath":
+        self.dartReady = true
         let path = self.pendingDocumentPath
         self.pendingDocumentPath = nil
         result(path)
@@ -32,7 +34,7 @@ class AppDelegate: FlutterAppDelegate {
   override func application(_ application: NSApplication, open urls: [URL]) {
     guard let url = urls.first else { return }
     let filePath = url.path
-    if let channel = methodChannel {
+    if dartReady, let channel = methodChannel {
       channel.invokeMethod("onDocumentOpened", arguments: filePath)
     } else {
       pendingDocumentPath = filePath

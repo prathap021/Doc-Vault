@@ -34,7 +34,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Supported Documents</string>
+			<string>Documents</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -50,7 +50,6 @@
 				<string>org.openxmlformats.presentationml.presentation</string>
 				<string>com.microsoft.powerpoint.ppt</string>
 				<string>public.plain-text</string>
-				<string>public.image</string>
 			</array>
 		</dict>
 	</array>

@@ -2,14 +2,76 @@ import 'package:flutter/material.dart';
 
 import 'app_strings.dart';
 
+/// High-level document families shown to the user. The dashboard groups files
+/// by these types and never surfaces raw file extensions.
 enum DocumentCategory {
-  pdf,
-  word,
-  spreadsheet,
-  presentation,
-  image,
-  plainText,
-  unsupported,
+  pdf(
+    label: AppStrings.categoryPdf,
+    icon: Icons.picture_as_pdf_rounded,
+    accentColor: Color(0xFFE5484D),
+  ),
+  word(
+    label: AppStrings.categoryWord,
+    icon: Icons.description_rounded,
+    accentColor: Color(0xFF2F6FED),
+  ),
+  spreadsheet(
+    label: AppStrings.categoryExcel,
+    icon: Icons.table_chart_rounded,
+    accentColor: Color(0xFF1F9D55),
+  ),
+  presentation(
+    label: AppStrings.categoryPowerPoint,
+    icon: Icons.slideshow_rounded,
+    accentColor: Color(0xFFE8710A),
+  ),
+  image(
+    label: AppStrings.categoryImage,
+    icon: Icons.image_rounded,
+    accentColor: Color(0xFF8E4EC6),
+  ),
+  plainText(
+    label: AppStrings.categoryText,
+    icon: Icons.article_rounded,
+    accentColor: Color(0xFF5B6B7F),
+  ),
+  unsupported(
+    label: AppStrings.formatUnknown,
+    icon: Icons.insert_drive_file_rounded,
+    accentColor: Color(0xFF757575),
+  );
+
+  const DocumentCategory({
+    required this.label,
+    required this.icon,
+    required this.accentColor,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color accentColor;
+
+  /// The document families Doc Vault supports, in dashboard order.
+  static const List<DocumentCategory> documentTypes = [
+    pdf,
+    word,
+    spreadsheet,
+    presentation,
+    plainText,
+  ];
+
+  /// Images are still rendered for legacy history entries, but they are not a
+  /// document type: they are excluded from the picker, OS registration, and
+  /// the dashboard.
+  bool get isDocument => documentTypes.contains(this);
+
+  List<DocumentFormat> get formats => [
+        for (final format in DocumentFormat.values)
+          if (format.category == this) format,
+      ];
+
+  /// Distinct MIME types for this family, used for default-app registration.
+  List<String> get mimeTypes => formats.map((f) => f.mimeType).toSet().toList();
 }
 
 enum DocumentFormat {
@@ -19,7 +81,7 @@ enum DocumentFormat {
     category: DocumentCategory.pdf,
     mimeType: 'application/pdf',
     isLegacyBinary: false,
-    accentColor: Color(0xFFD32F2F),
+    accentColor: Color(0xFFE5484D),
     icon: Icons.picture_as_pdf_rounded,
   ),
   docx(
@@ -29,7 +91,7 @@ enum DocumentFormat {
     mimeType:
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     isLegacyBinary: false,
-    accentColor: Color(0xFF1976D2),
+    accentColor: Color(0xFF2F6FED),
     icon: Icons.description_rounded,
   ),
   doc(
@@ -38,7 +100,7 @@ enum DocumentFormat {
     category: DocumentCategory.word,
     mimeType: 'application/msword',
     isLegacyBinary: true,
-    accentColor: Color(0xFF1565C0),
+    accentColor: Color(0xFF2559C7),
     icon: Icons.description_outlined,
   ),
   xlsx(
@@ -48,7 +110,7 @@ enum DocumentFormat {
     mimeType:
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     isLegacyBinary: false,
-    accentColor: Color(0xFF2E7D32),
+    accentColor: Color(0xFF1F9D55),
     icon: Icons.table_chart_rounded,
   ),
   xls(
@@ -57,7 +119,7 @@ enum DocumentFormat {
     category: DocumentCategory.spreadsheet,
     mimeType: 'application/vnd.ms-excel',
     isLegacyBinary: true,
-    accentColor: Color(0xFF1B5E20),
+    accentColor: Color(0xFF17804A),
     icon: Icons.table_chart_outlined,
   ),
   csv(
@@ -66,7 +128,7 @@ enum DocumentFormat {
     category: DocumentCategory.spreadsheet,
     mimeType: 'text/csv',
     isLegacyBinary: false,
-    accentColor: Color(0xFF00796B),
+    accentColor: Color(0xFF0F8B7E),
     icon: Icons.grid_on_rounded,
   ),
   pptx(
@@ -76,7 +138,7 @@ enum DocumentFormat {
     mimeType:
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     isLegacyBinary: false,
-    accentColor: Color(0xFFE65100),
+    accentColor: Color(0xFFE8710A),
     icon: Icons.slideshow_rounded,
   ),
   ppt(
@@ -85,7 +147,7 @@ enum DocumentFormat {
     category: DocumentCategory.presentation,
     mimeType: 'application/vnd.ms-powerpoint',
     isLegacyBinary: true,
-    accentColor: Color(0xFFBF360C),
+    accentColor: Color(0xFFC75A08),
     icon: Icons.slideshow_outlined,
   ),
   jpg(
@@ -121,7 +183,7 @@ enum DocumentFormat {
     category: DocumentCategory.plainText,
     mimeType: 'text/plain',
     isLegacyBinary: false,
-    accentColor: Color(0xFF455A64),
+    accentColor: Color(0xFF5B6B7F),
     icon: Icons.article_rounded,
   ),
   unknown(
@@ -152,20 +214,18 @@ enum DocumentFormat {
   final Color accentColor;
   final IconData icon;
 
-  static const List<String> allExtensions = [
-    'pdf',
-    'docx',
-    'doc',
-    'xlsx',
-    'xls',
-    'csv',
-    'pptx',
-    'ppt',
-    'jpg',
-    'jpeg',
-    'png',
-    'txt',
+  /// Formats that count as documents (everything except images/unknown).
+  static final List<DocumentFormat> documentFormats = [
+    for (final format in values)
+      if (format.category.isDocument) format,
   ];
+
+  /// Extensions offered by the file picker: document formats only.
+  static final List<String> allExtensions = [
+    for (final format in documentFormats) format.extension,
+  ];
+
+  bool get isDocument => category.isDocument;
 
   static DocumentFormat fromExtension(String ext) {
     final normalized = ext.replaceFirst('.', '').trim().toLowerCase();

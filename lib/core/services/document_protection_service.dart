@@ -521,21 +521,6 @@ class DocumentProtectionService {
       min(encKeyHashSize, decryptedVerifierHash.length),
     );
 
-    // ignore: avoid_print
-    print('[AGILE DEBUG] encKeySalt first8: ${encKeySalt.take(8).map((e) => e.toRadixString(16).padLeft(2,'0')).join(' ')}');
-    // ignore: avoid_print
-    print('[AGILE DEBUG] baseHash first8: ${baseHash.take(8).map((e) => e.toRadixString(16).padLeft(2,'0')).join(' ')}');
-    // ignore: avoid_print
-    print('[AGILE DEBUG] verifierIv first8: ${verifierIv.take(8).map((e) => e.toRadixString(16).padLeft(2,'0')).join(' ')}');
-    // ignore: avoid_print
-    print('[AGILE DEBUG] verifierInputKey first8: ${verifierInputKey.take(8).map((e) => e.toRadixString(16).padLeft(2,'0')).join(' ')}');
-    // ignore: avoid_print
-    print('[AGILE DEBUG] decryptedVerifierInput first8: ${decryptedVerifierInput.take(8).map((e) => e.toRadixString(16).padLeft(2,'0')).join(' ')}');
-    // ignore: avoid_print
-    print('[AGILE DEBUG] actualHash first8: ${actualHash.take(8).map((e) => e.toRadixString(16).padLeft(2,'0')).join(' ')}');
-    // ignore: avoid_print
-    print('[AGILE DEBUG] expectedHash first8: ${expectedHashPrefix.take(8).map((e) => e.toRadixString(16).padLeft(2,'0')).join(' ')}');
-
     if (!_bytesEqual(
       Uint8List.sublistView(actualHash, 0, min(actualHash.length, encKeyHashSize)),
       expectedHashPrefix,
@@ -1023,10 +1008,12 @@ class DocumentProtectionService {
   }) {
     final aes = pc.AESEngine();
     final pc.BlockCipher cipher;
+    // Match on the mode suffix: "ChainingModeCBC".contains('ECB') is true
+    // ("MOD-ECB-C"), so a substring check silently picks the wrong mode.
     final normChaining = chaining.toUpperCase();
-    if (normChaining.contains('ECB')) {
+    if (normChaining.endsWith('ECB')) {
       cipher = pc.ECBBlockCipher(aes)..init(false, pc.KeyParameter(key));
-    } else if (normChaining.contains('CFB')) {
+    } else if (normChaining.endsWith('CFB')) {
       cipher = pc.CFBBlockCipher(aes, 16)
         ..init(false, pc.ParametersWithIV(pc.KeyParameter(key), iv!));
     } else {

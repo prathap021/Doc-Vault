@@ -29,14 +29,24 @@ void main() {
     }
 
     expect(find.text(AppStrings.appTitle), findsOneWidget);
-    expect(find.byType(Image), findsNWidgets(2));
+    // App bar logo, empty-state logo, and the first-run sheet's logo.
+    expect(find.byType(Image), findsNWidgets(3));
     expect(find.text(AppStrings.emptyStateTitle), findsOneWidget);
     expect(find.text(AppStrings.openFileLabel), findsOneWidget);
 
     // First install automatically prompts to set Doc Vault as default viewer
     expect(find.text(AppStrings.setAsDefaultDialogTitle), findsOneWidget);
+    // The sheet scrolls on short screens; bring the button into view.
+    await tester.ensureVisible(find.text(AppStrings.notNowAction));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.notNowAction));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.setAsDefaultDialogTitle), findsNothing);
+    expect(find.byType(Image), findsNWidgets(2));
+
+    // Navigation bar exposes the three sections.
+    expect(find.text(AppStrings.navHome), findsOneWidget);
+    expect(find.text(AppStrings.navHistory), findsOneWidget);
+    expect(find.text(AppStrings.navSettings), findsOneWidget);
   });
 }

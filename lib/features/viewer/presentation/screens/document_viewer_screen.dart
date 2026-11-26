@@ -9,6 +9,7 @@ import '../../../../core/constants/supported_formats.dart';
 import '../../../../core/services/document_protection_service.dart';
 import '../../../../core/utils/file_size_formatter.dart';
 import '../../../home/domain/document_item.dart';
+import '../../../home/presentation/widgets/format_badge.dart';
 import '../providers/viewer_providers.dart';
 import '../widgets/document_password_dialog.dart';
 import '../widgets/docx_document_view.dart';
@@ -126,18 +127,24 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
       showDragHandle: true,
       builder: (context) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                AppStrings.fileDetailsTitle,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+              Row(
+                children: [
+                  FormatBadge(format: document.format, size: 44),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      AppStrings.fileDetailsTitle,
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               _InfoRow(label: AppStrings.infoLabelName, value: document.name),
               _InfoRow(
                 label: AppStrings.infoLabelFormat,
@@ -175,32 +182,42 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
     final document = widget.document;
     final accessState = ref.watch(documentAccessProvider(_accessArg));
 
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        titleSpacing: 0,
+        title: Row(
           children: [
-            Text(
-              document.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            Text(
-              AppStrings.documentSubtitle(
-                document.format.label,
-                formatFileSize(document.sizeBytes),
-              ),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+            FormatBadge(format: document.format, size: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    document.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
                   ),
+                  Text(
+                    AppStrings.documentSubtitle(
+                      document.format.label,
+                      formatFileSize(document.sizeBytes),
+                    ),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
           IconButton(
             tooltip: AppStrings.shareTooltip,
-            icon: const Icon(Icons.share_outlined),
+            icon: const Icon(Icons.ios_share_rounded),
             onPressed: () => _shareFile(context),
           ),
           IconButton(
@@ -213,6 +230,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
             icon: const Icon(Icons.info_outline_rounded),
             onPressed: () => _showInfoSheet(context),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: _buildViewerBody(context, accessState),
@@ -307,12 +325,12 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 84,
+            width: 96,
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(

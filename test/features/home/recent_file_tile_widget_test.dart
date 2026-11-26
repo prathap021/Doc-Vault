@@ -22,7 +22,7 @@ void main() {
       expect(icon.color, DocumentFormat.pdf.accentColor);
     });
 
-    testWidgets('RecentFileTile displays metadata, pin and offline indicators, and invokes callbacks', (WidgetTester tester) async {
+    testWidgets('RecentFileTile hides the extension, shows type/size/time, and invokes menu actions', (WidgetTester tester) async {
       var tapped = 0;
       var toggledPin = 0;
       var removed = 0;
@@ -32,7 +32,7 @@ void main() {
         name: 'notes.txt',
         format: DocumentFormat.txt,
         sizeBytes: 1024,
-        lastOpened: DateTime(2026, 11, 26),
+        lastOpened: DateTime(2026, 11, 26, 9),
         isPinned: true,
         offlinePath: '/cache/notes.txt',
       );
@@ -42,6 +42,7 @@ void main() {
           home: Scaffold(
             body: RecentFileTile(
               item: item,
+              now: DateTime(2026, 11, 26, 12),
               onTap: () => tapped++,
               onTogglePin: () => toggledPin++,
               onRemove: () => removed++,
@@ -50,28 +51,38 @@ void main() {
         ),
       );
 
-      expect(find.text('notes.txt'), findsOneWidget);
-      expect(find.text('.TXT • Plain Text • 1.0 KB'), findsOneWidget);
-      expect(find.byIcon(Icons.push_pin_rounded), findsNWidgets(2));
+      expect(find.text('notes'), findsOneWidget);
+      expect(find.textContaining('.txt'), findsNothing);
+      expect(find.textContaining('.TXT'), findsNothing);
+      expect(find.text('Plain Text • 1.0 KB • 3 h ago'), findsOneWidget);
+      expect(find.byTooltip(AppStrings.pinnedTooltip), findsOneWidget);
       expect(find.byTooltip(AppStrings.offlineAvailableTooltip), findsOneWidget);
 
-      await tester.tap(find.text('notes.txt'));
-      await tester.tap(find.byTooltip(AppStrings.unpinTooltip));
-      await tester.tap(find.byTooltip(AppStrings.removeFromRecentsTooltip));
+      await tester.tap(find.text('notes'));
       await tester.pump();
-
       expect(tapped, 1);
+
+      await tester.tap(find.byTooltip(AppStrings.moreActionsTooltip));
+      await tester.pumpAndSettle();
+      // Pinned items offer "Unpin".
+      await tester.tap(find.text(AppStrings.unpinAction));
+      await tester.pumpAndSettle();
       expect(toggledPin, 1);
+
+      await tester.tap(find.byTooltip(AppStrings.moreActionsTooltip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.removeFromRecentsAction));
+      await tester.pumpAndSettle();
       expect(removed, 1);
     });
 
-    testWidgets('RecentFileTile renders FILE fallback and hides offline icon when uncached', (WidgetTester tester) async {
+    testWidgets('RecentFileTile keeps unknown names intact and hides offline/pin icons when not applicable', (WidgetTester tester) async {
       final unknownItem = DocumentItem(
         path: '/tmp/raw_blob',
         name: 'raw_blob',
         format: DocumentFormat.unknown,
         sizeBytes: 500,
-        lastOpened: DateTime(2026, 11, 26),
+        lastOpened: DateTime(2020, 3, 4),
       );
 
       await tester.pumpWidget(
@@ -79,6 +90,7 @@ void main() {
           home: Scaffold(
             body: RecentFileTile(
               item: unknownItem,
+              now: DateTime(2026, 11, 26),
               onTap: () {},
               onTogglePin: () {},
               onRemove: () {},
@@ -87,9 +99,14 @@ void main() {
         ),
       );
 
-      expect(find.text('FILE • Unknown • 500 B'), findsOneWidget);
-      expect(find.byTooltip(AppStrings.pinToTopTooltip), findsOneWidget);
+      expect(find.text('raw_blob'), findsOneWidget);
+      expect(find.text('Unknown • 500 B • Mar 4, 2020'), findsOneWidget);
       expect(find.byTooltip(AppStrings.offlineAvailableTooltip), findsNothing);
+      expect(find.byTooltip(AppStrings.pinnedTooltip), findsNothing);
+
+      await tester.tap(find.byTooltip(AppStrings.moreActionsTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.pinAction), findsOneWidget);
     });
   });
 }

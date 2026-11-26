@@ -33,7 +33,12 @@ void main() {
     });
 
     test('exposes expected categories, legacy flags, and allExtensions', () {
-      expect(DocumentFormat.allExtensions, hasLength(12));
+      // Images are not document types, so the picker no longer offers them.
+      expect(DocumentFormat.allExtensions, hasLength(9));
+      expect(
+        DocumentFormat.allExtensions,
+        isNot(anyElement(isIn(['jpg', 'jpeg', 'png']))),
+      );
       expect(DocumentFormat.doc.isLegacyBinary, isTrue);
       expect(DocumentFormat.xls.isLegacyBinary, isTrue);
       expect(DocumentFormat.ppt.isLegacyBinary, isTrue);
@@ -41,6 +46,32 @@ void main() {
       expect(DocumentFormat.csv.category, DocumentCategory.spreadsheet);
       expect(DocumentFormat.unknown.category, DocumentCategory.unsupported);
       expect(DocumentFormat.pdf.mimeType, 'application/pdf');
+    });
+  });
+
+  group('DocumentCategory', () {
+    test('lists only document types for the dashboard, without images', () {
+      expect(DocumentCategory.documentTypes, [
+        DocumentCategory.pdf,
+        DocumentCategory.word,
+        DocumentCategory.spreadsheet,
+        DocumentCategory.presentation,
+        DocumentCategory.plainText,
+      ]);
+      expect(DocumentCategory.image.isDocument, isFalse);
+      expect(DocumentCategory.unsupported.isDocument, isFalse);
+      expect(DocumentFormat.png.isDocument, isFalse);
+      expect(DocumentFormat.docx.isDocument, isTrue);
+    });
+
+    test('groups distinct MIME types per document type', () {
+      expect(DocumentCategory.pdf.mimeTypes, ['application/pdf']);
+      expect(DocumentCategory.word.mimeTypes, [
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/msword',
+      ]);
+      expect(DocumentCategory.spreadsheet.mimeTypes, hasLength(3));
+      expect(DocumentCategory.plainText.mimeTypes, ['text/plain']);
     });
   });
 }

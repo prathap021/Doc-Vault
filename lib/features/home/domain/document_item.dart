@@ -27,6 +27,14 @@ class DocumentItem {
 
   String get effectivePath => hasOfflineCopy ? offlinePath! : path;
 
+  /// Name shown in the UI. The document type is conveyed by its icon and
+  /// label, so known extensions are hidden ("report.pdf" -> "report").
+  String get displayName {
+    if (format == DocumentFormat.unknown) return name;
+    final stripped = p.basenameWithoutExtension(name);
+    return stripped.isEmpty ? name : stripped;
+  }
+
   static Future<DocumentItem> fromFilePath(
     String filePath, {
     String? offlinePath,

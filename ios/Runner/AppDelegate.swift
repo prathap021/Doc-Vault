@@ -8,6 +8,10 @@ import UIKit
   private let channelName = "com.docvault/default_handler"
   private var methodChannel: FlutterMethodChannel?
   private var pendingDocumentPath: String?
+  /// Dart calls getInitialDocumentPath once its listener is registered. Until
+  /// then onDocumentOpened would be dropped (cold start from "Open in"), so
+  /// incoming documents are parked in pendingDocumentPath.
+  private var dartReady = false
 
   override func application(
     _ application: UIApplication,
@@ -30,6 +34,7 @@ import UIKit
         }
         switch call.method {
         case "getInitialDocumentPath":
+          self.dartReady = true
           let path = self.pendingDocumentPath
           self.pendingDocumentPath = nil
           result(path)
@@ -52,7 +57,7 @@ import UIKit
 
   func handleIncomingURL(_ url: URL) {
     guard let localPath = copyIncomingURLToTemp(url) else { return }
-    if let channel = methodChannel {
+    if dartReady, let channel = methodChannel {
       channel.invokeMethod("onDocumentOpened", arguments: localPath)
     } else {
       pendingDocumentPath = localPath
@@ -68,9 +73,13 @@ import UIKit
     }
 
     let fm = FileManager.default
-    let incomingDir = fm.temporaryDirectory.appendingPathComponent("incoming_docs", isDirectory: true)
+    // One folder per document keeps the original file name, which Dart shows
+    // as the document title.
+    let incomingDir = fm.temporaryDirectory
+      .appendingPathComponent("incoming_docs", isDirectory: true)
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
     try? fm.createDirectory(at: incomingDir, withIntermediateDirectories: true)
-    let destURL = incomingDir.appendingPathComponent("\(Int(Date().timeIntervalSince1970))_\(url.lastPathComponent)")
+    let destURL = incomingDir.appendingPathComponent(url.lastPathComponent)
     do {
       if fm.fileExists(atPath: destURL.path) {
         try fm.removeItem(at: destURL)

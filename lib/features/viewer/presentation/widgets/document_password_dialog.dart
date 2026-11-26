@@ -39,6 +39,10 @@ class _DocumentPasswordDialogState extends State<_DocumentPasswordDialog> {
   final _controller = TextEditingController();
   bool _obscurePassword = true;
 
+  /// Shown on the field itself so it stays visible above the keyboard;
+  /// cleared as soon as the user starts typing again.
+  late bool _showIncorrectError = widget.isRetry;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -54,99 +58,134 @@ class _DocumentPasswordDialogState extends State<_DocumentPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AlertDialog(
-      icon: Icon(
-        Icons.lock_outline_rounded,
-        size: 32,
-        color: theme.colorScheme.primary,
+      // Scrolls when the keyboard and large font sizes leave little room.
+      scrollable: true,
+      icon: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: widget.isRetry ? scheme.errorContainer : scheme.primaryContainer,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          widget.isRetry ? Icons.lock_reset_rounded : Icons.lock_rounded,
+          size: 28,
+          color: widget.isRetry
+              ? scheme.onErrorContainer
+              : scheme.onPrimaryContainer,
+        ),
       ),
-      title: const Text(AppStrings.passwordRequiredTitle),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              AppStrings.enterPasswordPrompt(widget.fileName),
-              style: theme.textTheme.bodyMedium,
-            ),
-            if (widget.isRetry) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
+      title: const Text(
+        AppStrings.passwordRequiredTitle,
+        textAlign: TextAlign.center,
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+      actionsOverflowDirection: VerticalDirection.down,
+      actionsOverflowButtonSpacing: 4,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                AppStrings.enterPasswordPrompt(widget.fileName),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.4,
                 ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.errorContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 18,
-                      color: theme.colorScheme.onErrorContainer,
+              ),
+              const SizedBox(height: 18),
+              TextFormField(
+                controller: _controller,
+                autofocus: true,
+                obscureText: _obscurePassword,
+                enableSuggestions: false,
+                autocorrect: false,
+                keyboardType: TextInputType.visiblePassword,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                onChanged: (_) {
+                  if (_showIncorrectError) {
+                    setState(() => _showIncorrectError = false);
+                  }
+                },
+                decoration: InputDecoration(
+                  labelText: AppStrings.passwordFieldLabel,
+                  hintText: AppStrings.passwordFieldHint,
+                  errorText: _showIncorrectError
+                      ? AppStrings.incorrectPasswordMessage
+                      : null,
+                  prefixIcon: const Icon(Icons.key_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: _obscurePassword
+                        ? AppStrings.showPasswordTooltip
+                        : AppStrings.hidePasswordTooltip,
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        AppStrings.incorrectPasswordMessage,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onErrorContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    onPressed: () {
+                      setState(() => _obscurePassword = !_obscurePassword);
+                    },
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return AppStrings.emptyPasswordMessage;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.shield_outlined,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      AppStrings.passwordNeverStoredNote,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _controller,
-              autofocus: true,
-              obscureText: _obscurePassword,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: AppStrings.passwordFieldLabel,
-                hintText: AppStrings.passwordFieldHint,
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  tooltip: _obscurePassword
-                      ? AppStrings.showPasswordTooltip
-                      : AppStrings.hidePasswordTooltip,
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
-                  onPressed: () {
-                    setState(() => _obscurePassword = !_obscurePassword);
-                  },
-                ),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return AppStrings.emptyPasswordMessage;
-                }
-                return null;
-              },
-            ),
-          ],
+          ),
         ),
       ),
+      // Stacked full-width buttons stay readable at large font scales.
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text(AppStrings.cancelAction),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _submit,
+            icon: const Icon(Icons.lock_open_rounded, size: 18),
+            label: const Text(AppStrings.unlockDocumentAction),
+          ),
         ),
-        FilledButton.icon(
-          onPressed: _submit,
-          icon: const Icon(Icons.lock_open_rounded, size: 18),
-          label: const Text(AppStrings.unlockDocumentAction),
+        SizedBox(
+          width: double.infinity,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text(AppStrings.cancelAction),
+          ),
         ),
       ],
     );
@@ -176,86 +215,114 @@ class LockedDocumentView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isUnlocking
-                        ? Icons.enhanced_encryption_outlined
-                        : Icons.lock_outline_rounded,
-                    size: 52,
-                    color: theme.colorScheme.primary,
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 104,
+                height: 104,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [scheme.primaryContainer, scheme.tertiaryContainer],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    AppStrings.documentLockedTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    fileName,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 10),
-                  if (isUnlocking) ...[
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 12),
-                    const Text(
-                      AppStrings.decryptingDocumentLabel,
-                      textAlign: TextAlign.center,
-                    ),
-                  ] else ...[
-                    Text(
-                      message ?? AppStrings.documentLockedSubtitle,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (hasIncorrectAttempt) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        AppStrings.incorrectPasswordMessage,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
-                          fontWeight: FontWeight.w600,
+                ),
+                child: isUnlocking
+                    ? Padding(
+                        padding: const EdgeInsets.all(30),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: scheme.onPrimaryContainer,
                         ),
+                      )
+                    : Icon(
+                        Icons.lock_rounded,
+                        size: 46,
+                        color: scheme.onPrimaryContainer,
                       ),
-                    ],
-                    const SizedBox(height: 20),
-                    if (onEnterPassword != null)
-                      FilledButton.icon(
-                        onPressed: onEnterPassword,
-                        icon: const Icon(Icons.key_rounded),
-                        label: const Text(AppStrings.enterPasswordAction),
-                      ),
-                    if (onOpenExternally != null) ...[
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: onOpenExternally,
-                        icon: const Icon(Icons.open_in_new_rounded),
-                        label: const Text(AppStrings.openInSystemAppLabel),
-                      ),
-                    ],
-                  ],
-                ],
               ),
-            ),
+              const SizedBox(height: 24),
+              Text(
+                AppStrings.documentLockedTitle,
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  fileName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (isUnlocking)
+                Text(
+                  AppStrings.decryptingDocumentLabel,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                )
+              else ...[
+                Text(
+                  message ?? AppStrings.documentLockedSubtitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+                if (hasIncorrectAttempt) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    AppStrings.incorrectPasswordMessage,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 28),
+                if (onEnterPassword != null)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: onEnterPassword,
+                      icon: const Icon(Icons.key_rounded),
+                      label: const Text(AppStrings.enterPasswordAction),
+                    ),
+                  ),
+                if (onOpenExternally != null) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: onOpenExternally,
+                      icon: const Icon(Icons.open_in_new_rounded),
+                      label: const Text(AppStrings.openInSystemAppLabel),
+                    ),
+                  ),
+                ],
+              ],
+            ],
           ),
         ),
       ),
